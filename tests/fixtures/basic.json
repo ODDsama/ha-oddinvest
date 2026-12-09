@@ -132,7 +132,6 @@
       "access_date": "2051-04-01",
       "contrib_day": 5,
       "contrib_due": true,
-      "credit_est_uah": 7200,
       "administrator": "ЦПО"
     }
   ],
@@ -374,8 +373,6 @@
     "reserve_liquid_months": 1,
     "reserve_max_term_months": 6,
     "public_url": "https://oddinvest.example.com",
-    "target_npf_pct": 10,
-    "npf_credit_pdfo_year_uah": 40000,
-    "npf_credit_cap_month_uah": 4660
+    "target_npf_pct": 10
   }
 }
