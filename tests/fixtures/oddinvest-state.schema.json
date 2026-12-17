@@ -288,7 +288,18 @@
         },
         "goal_amount_uah": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Мета капіталу в гривні за СЬОГОДНІШНІМ курсом. ВИВЕДЕНЕ з goal_amount + goal_currency; PUT /api/settings приймає й цей ключ, і тоді мета стає гривневою"
+        },
+        "goal_amount": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Мета капіталу у валюті goal_currency (адитивне поле)"
+        },
+        "goal_currency": {
+          "type": "string",
+          "enum": ["UAH", "USD", "EUR"],
+          "description": "Валюта, у якій названа мета капіталу. Порожньо = гривня (адитивне поле)"
         },
         "goal_date": {
           "type": "string",
@@ -1207,6 +1218,30 @@
         "actual_months": { "type": "integer", "description": "Те саме за фактичним темпом поповнень" },
         "actual_date": { "type": "string", "format": "date" },
         "capital_uah": { "type": "number", "description": "Скільки капіталу буде на плановий момент, у сьогоднішніх ₴" }
+      }
+    },
+    "capital_milestones": {
+      "type": "array",
+      "description": "Проміжні цілі: рубежі капіталу дорогою до мети (адитивне поле)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "currency": { "type": "string", "enum": ["UAH", "USD", "EUR"], "description": "Валюта, у якій названа ціль" },
+          "amount_native": { "type": "number", "description": "Сума у власній валюті; валютою звітності не перекладається" },
+          "amount_uah": { "type": "number", "description": "Та сама сума за сьогоднішнім курсом. Немає поля — немає курсу, і решта чисел теж порожня" },
+          "done_pct": { "type": "number", "description": "Скільки вже є, % — від капіталу без резерву й цілей накопичення, як у прогнозі мети" },
+          "reached": { "type": "boolean" },
+          "due_date": { "type": "string", "format": "date", "description": "Немає поля — ціль без дати" },
+          "months_left": { "type": "integer", "description": "Місяців до дати; немає поля — дати немає або вона минула" },
+          "required_monthly": { "type": "number", "description": "Скільки вносити щомісяця з нуля, щоб устигнути до дати" },
+          "plan_months": { "type": "integer", "description": "Коли буде за заведеними джерелами доходу, місяців; -1 = вже, 0 або немає = не досягається за 60 років" },
+          "plan_date": { "type": "string", "format": "date" },
+          "actual_months": { "type": "integer", "description": "Те саме за фактичним темпом поповнень" },
+          "actual_date": { "type": "string", "format": "date" },
+          "behind": { "type": "boolean", "description": "За фактом (без нього — за планом) до дати не встигає" }
+        }
       }
     },
     "sensitivity": {
