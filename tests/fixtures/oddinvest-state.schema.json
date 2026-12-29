@@ -411,6 +411,11 @@
           "minimum": 0,
           "description": "До скількох місяців витрат обрізати ціль подушки, доки живий борг із додатною РЕАЛЬНОЮ ставкою. Порожньо = не обрізати. Стеля, а не вимикач: подушка на шість місяців під нуль відсотків поруч із боргом під пʼятдесят коштує різницю ставок, а подушки немає взагалі — це наступна поломка назад на кредитний ліміт (адитивне поле)"
         },
+        "split_level_pct": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Як ділити нові гроші між видами інструментів: 100 — вести портфель до цільових часток, 0 — тримати пропорцію, між ними — суміш двох правил; більше за 100 читається як 100. Порожньо = 100 (адитивне поле)"
+        },
         "goals_while_debt": {
           "type": "string",
           "enum": ["keep", "pause"],
@@ -554,7 +559,7 @@
     },
     "kind_yield_real_pct": {
       "type": "object",
-      "description": "Середня реальна дохідність по ВИДУ інструмента, зважена вкладеним: bonds | funds | deposits | npf. Вид, якого в портфелі немає, ключа не має — нуль означав би «заробляє нічого», а не «немає». Резерву тут немає за побудовою: він не заробляє (адитивне поле)",
+      "description": "Середня реальна дохідність по ВИДУ інструмента, зважена вкладеним: bonds | funds | deposits | npf. Вид, якого в портфелі немає, ключа не має — нуль означав би «заробляє нічого», а не «немає». Резерву тут немає: його дохідність — у reserve.yield_real_pct (адитивне поле)",
       "additionalProperties": { "type": "number" }
     },
     "total_return": {
@@ -660,9 +665,9 @@
           "title": { "type": "string", "description": "саме рішення, одним рядком" },
           "why": { "type": "string", "description": "чому воно тут" },
           "when": { "type": "string", "description": "дата, строк або головне число задачі" },
-          "action": { "type": "string", "enum": ["record-buy", "top-up-deposit", "fill-reserve", "record-npf", "confirm-payment", "record-receipt", "review-limits", "see-suggestions", "review-deposit", "how-to-fund", "confirm-route", "fill-goal", "pay-planned", "pay-card", "review-rebalance"], "description": "семантичний ТОКЕН дії, а не підпис кнопки: маршрутизувати по перекладеній прозі означало б ламати посилання кожною редактурою. Порожньо, коли робити нічого не треба" },
+          "action": { "type": "string", "enum": ["record-buy", "top-up-deposit", "open-deposit", "fill-reserve", "record-npf", "confirm-payment", "record-receipt", "review-limits", "see-suggestions", "review-deposit", "how-to-fund", "confirm-route", "fill-goal", "pay-planned", "pay-card", "review-rebalance"], "description": "семантичний ТОКЕН дії, а не підпис кнопки: маршрутизувати по перекладеній прозі означало б ламати посилання кожною редактурою. Порожньо, коли робити нічого не треба" },
           "amount_uah": { "type": "number", "description": "сума, про яку йдеться, грн-екв.: проза для людини, число для автоматизації" },
-          "ref": { "type": "string", "description": "конкретний запис, якого задача стосується: deposit:<id> | goal:<id> | fund:<назва>. Порожньо — задача не про один запис (адитивне поле)" }
+          "ref": { "type": "string", "description": "конкретний запис, якого задача стосується: deposit:<id> | goal:<id> | fund:<назва> | month:<YYYY-MM> (місяць, надходження якого не відмічено). Порожньо — задача не про один запис (адитивне поле)" }
         },
         "required": ["id", "sev", "rank", "title", "why"]
       }
@@ -870,8 +875,8 @@
               "known": { "type": "boolean", "description": "Є хоч одна звірка. Без неї відомі лише умови договору: дата є, суми немає, і нулі означають «не знаю», а не «нічого не винен»" },
               "mark_date": { "type": "string", "description": "Дата останньої звірки" },
               "mark_age_days": { "type": "integer", "minimum": 0, "description": "Скільки їй днів. Показується завжди: баланс кредитки живе днями, і місячна звірка — спогад, а не число" },
-              "due_date": { "type": "string", "description": "Найближча розрахункова дата. Порожньо, коли число місяця в договорі не задане; тоді days_to_due нічого не означає" },
-              "days_to_due": { "type": "integer", "description": "Днів до розрахункової дати; нуль — сьогодні" },
+              "due_date": { "type": "string", "description": "Розрахункова дата, до якої принести bring_by_due_uah; коли приносити нема чого — найближча. Може бути в минулому: строк вийшов, а платежу не записано. Порожньо, коли число місяця в договорі не задане; тоді days_to_due нічого не означає" },
+              "days_to_due": { "type": "integer", "description": "Днів до розрахункової дати; нуль — сьогодні, відʼємне — прострочено на стільки днів" },
               "bring_by_due_uah": { "type": "number", "minimum": 0, "description": "Скільки ПРИНЕСТИ до дати, щоб відсотків не було взагалі: сума виписки мінус свої гроші, що вже лежать на картці, мінус платежі після звірки" },
               "min_due_uah": { "type": "number", "minimum": 0, "description": "Мінімум, який рятує від штрафу й підвищеної ставки" },
               "free_uah": { "type": "number", "description": "Скільки своїх грошей лишається вільним після виписки й найближчих частин розстрочок. ЗІ ЗНАКОМ: відʼємне — стільки ще треба принести, інакше пільговий оборот стане боргом під ставку" },
@@ -1059,6 +1064,38 @@
           "description": "Де лежить, грн-екв. по місцях зберігання",
           "additionalProperties": { "type": "number" }
         },
+        "holdings": {
+          "type": "array",
+          "description": "Готівка резерву: кожне місце й валюта окремо, без паперів і вкладів (адитивне поле)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bank": { "type": "string", "description": "Установа; відсутня = ні за ким (готівка, сейф)" },
+              "place": { "type": "string", "description": "Де саме, словами власника" },
+              "currency": { "type": "string" },
+              "amount": { "type": "number", "description": "Нативно" },
+              "uah": { "type": "number", "description": "грн-екв." }
+            }
+          }
+        },
+        "yield_pct": { "type": "number", "description": "Річна наперед по всьому, що лежить у резерві, зважена сумами: валюта — 0, гривня — 0, папери й вклади — своя ставка (адитивне поле)" },
+        "yield_real_pct": { "type": "number", "description": "Вона ж після знецінення: гривнева готівка тут дає мінус" },
+        "return": {
+          "type": "object",
+          "description": "Скільки резерв заробив насправді: ті самі поля, що в total_return, але лише рухи й папери резерву. Погляд назад, тож у kind_yield_real_pct не входить (адитивне поле)",
+          "properties": {
+            "xirr_pct": { "type": "number" },
+            "gain_uah": { "type": "number" },
+            "gain_pct": { "type": "number" },
+            "money_days": { "type": "number" },
+            "min_days": { "type": "integer" },
+            "fx_max_lag_days": { "type": "integer" }
+          }
+        },
+        "return_real_pct": { "type": "number", "description": "Річна в доларах за фактом: кожен рух курсом свого дня. Відсутня, поки гроші не попрацювали min_days (адитивне поле)" },
+        "bonds_uah": { "type": "number", "description": "Папери резерву з відомою дохідністю до погашення, за ціною викупу, грн-екв.; входять у blended_yield_base_uah (адитивне поле)" },
+        "bonds_yield_pct": { "type": "number", "description": "Їхня дохідність до погашення, номінальна" },
+        "bonds_yield_real_pct": { "type": "number", "description": "Вона ж після знецінення" },
         "last_move": { "type": "string", "format": "date", "description": "Дата останнього руху" },
         "liquid_uah": { "type": "number", "description": "Скільки з подушки можна взяти СЬОГОДНІ, не ламаючи нічого: журнал резерву без резервних вкладів (адитивне поле)" },
         "liquid_target_uah": { "type": "number", "description": "Вимога до голови: reserve_liquid_months × місячні витрати. Разом із liquid_uah — ЄДИНА пара, що має право сказати «не сходиться» (адитивне поле)" },
