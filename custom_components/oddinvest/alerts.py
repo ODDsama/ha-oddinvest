@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from .actions import received_action
 from .const import CARD_MARK_STALE_DAYS, DOMAIN, NOTIFY_OPTIONS, STALE_AFTER_H
-from .rules import payment_key, prune_sent
+from .rules import card_due_stage, payment_key, prune_sent
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -209,23 +209,26 @@ class NotificationManager:
         # Розрахункова дата картки — найцінніше сповіщення для того, хто
         # виходить із ліміту: пропущений день коштує відсотків на весь борг.
         #
-        # Чотири рубежі (7, 3, 1, 0 днів), кожен зі своїм ключем дедупу, і
+        # Рубежі — rules.card_due_stage, кожен зі своїм ключем дедупу, і
         # дата в ключі — щоб наступний цикл почав відлік заново. Не щодня:
         # сім однакових сповіщень поспіль привчають ігнорувати восьме (той
         # самий висновок, що в notify_concentration). Самогасне: платіж
         # зменшує bring_by_due, і при нулі казати нема чого.
+        #
+        # ТЕКСТ — із задачі сервісу, а не власний. Доти тут стояло «і
+        # відсотків не буде» завжди, а для готівки й переказів це неправда:
+        # відрізнити їх може лише сервіс, у документі картки цього немає.
         if self._opt("notify_card_due") and st.debt is not None:
             for c in st.debt.cards:
                 if not c.known or not c.due_date or c.bring_by_due_uah <= 0:
                     continue
-                if c.days_to_due not in (7, 3, 1, 0):
+                stage = card_due_stage(c.days_to_due)
+                task = next((t for t in st.tasks if t.id == f"card-due-{c.name}"), None)
+                if stage is None or task is None:
                     continue
-                when = "сьогодні" if c.days_to_due == 0 else f"за {c.days_to_due} дн."
                 await self._send(
-                    f"card:{c.name}:{c.due_date}:{c.days_to_due}",
-                    f"💳 «{c.name}»: розрахункова дата {when} ({c.due_date}). "
-                    f"Принести {c.bring_by_due_uah:,.0f} {st.currency_symbol()} — "
-                    f"і відсотків не буде; мінімум {c.min_due_uah:,.0f} {st.currency_symbol()}.",
+                    f"card:{c.name}:{c.due_date}:{stage}",
+                    f"💳 {task.title}. {task.why}",
                     actions=[self._open("Борги", "plan/debts/state")],
                 )
 

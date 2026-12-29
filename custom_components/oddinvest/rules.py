@@ -32,6 +32,18 @@ def payment_key(prefix: str, isin: str, pay_type: str, pay_date: str) -> str:
     return f"{prefix}:{isin}:{pay_type}:{pay_date}"
 
 
+def card_due_stage(days: int) -> str | None:
+    """Рубіж розрахункової дати картки, або None, коли мовчати.
+
+    Чотири рубежі до дати й один після: відʼємне число днів означає, що дата
+    минула, а платежу не записано. Цей один на всю дату, а не на кожен день:
+    щоденне нагадування привчає не читати жодного.
+    """
+    if days < 0:
+        return "overdue"
+    return str(days) if days in (7, 3, 1, 0) else None
+
+
 def prefix_matches_portfolio(prefix: str, portfolio: str) -> bool:
     """Чи дивиться MQTT-префікс на той самий портфель, що й slug для REST.
 

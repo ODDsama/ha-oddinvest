@@ -51,6 +51,13 @@ def test_day_overlaps_in_local_time():
     assert not rules.day_overlaps(date(2026, 9, 25), start, end)
 
 
+def test_card_due_stage_does_not_go_silent_after_the_date():
+    """Дата минула без платежу — теж рубіж, один на всю дату: доти список
+    днів кінчався нулем, і про пропущений платіж не казав ніхто."""
+    assert [rules.card_due_stage(d) for d in (8, 7, 3, 2, 1, 0)] == [None, "7", "3", None, "1", "0"]
+    assert rules.card_due_stage(-1) == rules.card_due_stage(-40) == "overdue"
+
+
 def test_prefix_matches_portfolio():
     """Сенсори й дії — про той самий портфель."""
     assert rules.prefix_matches_portfolio("oddinvest", "")
