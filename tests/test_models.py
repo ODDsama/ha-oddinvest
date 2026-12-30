@@ -186,6 +186,23 @@ def test_payment_label_absent_on_old_service():
     assert all(p.label == "" for p in doc.calendar)
 
 
+def test_payment_sum_is_what_the_bank_shows():
+    """Документ у доларах, а купон гривневий: у прозі — гривня з копійками."""
+    raw = json.loads(load("basic.json"))
+    raw["currency"] = "USD"
+    bond = next(p for p in raw["calendar"] if p["isin"].startswith("UA"))
+    bond |= {"amount": 93.77, "currency": "USD"}
+    doc = StateDoc.from_payload(json.dumps(raw))
+    got = next(p for p in doc.calendar if p.isin == bond["isin"])
+    assert got.sum_text() == "4\u00a0137,50\u00a0₴"
+
+    # Старший сервіс рідної суми не шле — тоді сума документа.
+    del bond["native_amount"], bond["native_currency"]
+    doc = StateDoc.from_payload(json.dumps(raw))
+    got = next(p for p in doc.calendar if p.isin == bond["isin"])
+    assert got.sum_text() == "93,77\u00a0$"
+
+
 def test_rich_scalars_parsed():
     """Показники, що доти жили лише у веб-інтерфейсі."""
     doc = StateDoc.from_payload(load("basic.json"))

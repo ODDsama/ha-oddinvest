@@ -110,14 +110,29 @@ class PaymentRow:
     amount: float
     currency: str
     # label — людська назва, коли ISIN мовчить: «вклад» для синтетичного
-    # "deposit:<id>". Правило живе в сервісі й приходить готовим — доти
+    # "deposit:<id>", назва фонду для "fund:<назва>". Правило живе в сервісі й приходить готовим — доти
     # воно було записане у фронтенді, і сповіщення тут написали б його
     # втретє, третьою мовою.
     label: str = ""
+    # native_* — та сама виплата у власній валюті: стільки прийде в банк.
+    # amount перекладено у валюту звітності, і звірити «5 USD» із купоном у
+    # гривні не можна. None — старший сервіс цього поля не шле.
+    native_amount: float | None = None
+    native_currency: str = ""
 
     def title(self) -> str:
         """Як називати цей рядок людині."""
         return self.label or self.isin
+
+    def sum_text(self) -> str:
+        """Сума з копійками, як у виписці банку: «1 081,75 ₴».
+
+        Пробіли нерозривні — ті самі, що в тексті задач сервіса."""
+        value, currency = self.amount, self.currency
+        if self.native_amount is not None:
+            value, currency = self.native_amount, self.native_currency
+        number = f"{value:,.2f}".replace(",", "\u00a0").replace(".", ",")
+        return f"{number}\u00a0{CURRENCY_SYMBOL.get(currency, currency)}"
 
 
 @dataclass(frozen=True)

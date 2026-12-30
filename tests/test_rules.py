@@ -7,7 +7,8 @@ import pytest
 from . import load_module
 
 rules = load_module("rules")
-MonthPlan = load_module("models").MonthPlan
+models = load_module("models")
+MonthPlan = models.MonthPlan
 
 
 def test_month_key_sent_once_per_month():
@@ -31,6 +32,19 @@ def test_payment_key_carries_type():
     a = rules.payment_key("coupon", "UA1", "coupon", "2026-09-24")
     b = rules.payment_key("coupon", "UA1", "redemption", "2026-09-24")
     assert a != b
+
+
+def test_event_title_names_the_payment():
+    """Дві виплати одного дня в календарі відрізняються назвою."""
+
+    def title(**kw):
+        row = {"date": "2026-09-24", "type": "coupon", "currency": "USD"} | kw
+        return rules.event_title(models.PaymentRow(**row))
+
+    paper = title(isin="UA4000227748", amount=5, native_amount=200.5, native_currency="UAH")
+    assert paper == "Купон 200,50\u00a0₴ · UA4000227748"
+    deposit = title(isin="deposit:7", label="вклад", type="redemption", amount=500)
+    assert deposit == "Погашення 500,00\u00a0$ · вклад"
 
 
 KYIV = timezone(timedelta(hours=3))

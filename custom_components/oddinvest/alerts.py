@@ -110,7 +110,7 @@ class NotificationManager:
                     # гроші лягають на рахунок, не чекаючи опівночі.
                     await self._send(
                         payment_key("coupon", p.isin, p.type, today_s),
-                        f"📥 Сьогодні виплата: {p.amount:,.0f} {p.currency} по {p.title()}.",
+                        f"📥 Сьогодні виплата: {p.sum_text()} · {p.title()}.",
                         actions=[
                             {
                                 "action": received_action(p.isin, p.date, self._entry.entry_id),
@@ -125,7 +125,7 @@ class NotificationManager:
                 if p.date == tomorrow_s:
                     await self._send(
                         payment_key("tomorrow", p.isin, p.type, tomorrow_s),
-                        f"📅 Завтра виплата: {p.amount:,.0f} {p.currency} по {p.title()}.",
+                        f"📅 Завтра виплата: {p.sum_text()} · {p.title()}.",
                     )
 
         # Погашення — не купон. Купон приходить і йде далі; погашення
@@ -136,8 +136,8 @@ class NotificationManager:
             for p in st.redemptions_within(7, today):
                 await self._send(
                     f"maturity:{p.isin}:{p.date}",
-                    f"⏳ {p.date}: погашення {p.amount:,.0f} {p.currency} "
-                    f"по {p.title()} — час вирішити, куди перекласти.",
+                    f"⏳ {p.date}: погашення {p.sum_text()} · {p.title()} — "
+                    f"час вирішити, куди перекласти.",
                 )
 
         # Тихе старіння. Недоступність сервіса видно й без нас (LWT робить

@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .models import MonthPlan
+    from .models import MonthPlan, PaymentRow
 
 # SENT_KEEP_DAYS — скільки днів журнал надісланого памʼятає ключ. Ключ
 # несе свій ПЕРІОД (день, місяць, дату погашення), тож «ключ уже є» і
@@ -35,6 +35,18 @@ def payment_key(prefix: str, isin: str, pay_type: str, pay_date: str) -> str:
     купон, а про повернення тіла — ні.
     """
     return f"{prefix}:{isin}:{pay_type}:{pay_date}"
+
+
+PAY_KIND = {"coupon": "Купон", "redemption": "Погашення", "early": "Дострокове погашення"}
+
+
+def event_title(row: PaymentRow) -> str:
+    """Заголовок події календаря: що, скільки й за чим прийде.
+
+    Назва стоїть тут, а не лише в описі: у вигляді місяця видно самий
+    заголовок, і дві виплати одного дня без назви були б однаковими.
+    """
+    return f"{PAY_KIND.get(row.type, row.type)} {row.sum_text()} · {row.title()}"
 
 
 def card_due_stage(days: int) -> str | None:

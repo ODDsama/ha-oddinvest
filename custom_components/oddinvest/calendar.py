@@ -12,19 +12,17 @@ from homeassistant.util import dt as dt_util
 from . import OddInvestConfigEntry
 from .entity import OddInvestEntity
 from .models import PaymentRow
-from .rules import day_overlaps
-
-TYPE_NAMES = {"coupon": "Купон", "redemption": "Погашення", "early": "Дострокове погашення"}
+from .rules import day_overlaps, event_title
 
 
 def _to_event(row: PaymentRow) -> CalendarEvent:
     d = date.fromisoformat(row.date)
-    kind = TYPE_NAMES.get(row.type, row.type)
     return CalendarEvent(
         start=d,
         end=d + timedelta(days=1),  # all-day
-        summary=f"{kind} {row.amount:,.2f} {row.currency}".replace(",", " "),
-        description=f"ISIN: {row.isin}",
+        summary=event_title(row),
+        # Ключ того, що ISIN не має («deposit:7»), людині нічого не каже.
+        description=None if row.label else f"ISIN: {row.isin}",
         uid=f"{row.isin}_{row.date}_{row.type}",
     )
 
