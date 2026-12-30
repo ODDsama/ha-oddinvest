@@ -169,28 +169,36 @@
       "type": "coupon",
       "amount": 300,
       "currency": "UAH",
-      "label": "вклад"
+      "label": "вклад",
+      "native_amount": 300,
+      "native_currency": "UAH"
     },
     {
       "date": "2026-07-20",
       "isin": "UA4000227748",
       "type": "coupon",
       "amount": 4137.5,
-      "currency": "UAH"
+      "currency": "UAH",
+      "native_amount": 4137.5,
+      "native_currency": "UAH"
     },
     {
       "date": "2026-09-16",
       "isin": "UA4000227748",
       "type": "coupon",
       "amount": 4137.5,
-      "currency": "UAH"
+      "currency": "UAH",
+      "native_amount": 4137.5,
+      "native_currency": "UAH"
     },
     {
       "date": "2027-03-17",
       "isin": "UA4000227748",
       "type": "redemption",
       "amount": 50000,
-      "currency": "UAH"
+      "currency": "UAH",
+      "native_amount": 50000,
+      "native_currency": "UAH"
     }
   ],
   "calendar": [
@@ -200,28 +208,36 @@
       "type": "coupon",
       "amount": 300,
       "currency": "UAH",
-      "label": "вклад"
+      "label": "вклад",
+      "native_amount": 300,
+      "native_currency": "UAH"
     },
     {
       "date": "2026-07-20",
       "isin": "UA4000227748",
       "type": "coupon",
       "amount": 4137.5,
-      "currency": "UAH"
+      "currency": "UAH",
+      "native_amount": 4137.5,
+      "native_currency": "UAH"
     },
     {
       "date": "2026-09-16",
       "isin": "UA4000227748",
       "type": "coupon",
       "amount": 4137.5,
-      "currency": "UAH"
+      "currency": "UAH",
+      "native_amount": 4137.5,
+      "native_currency": "UAH"
     },
     {
       "date": "2027-03-17",
       "isin": "UA4000227748",
       "type": "redemption",
       "amount": 50000,
-      "currency": "UAH"
+      "currency": "UAH",
+      "native_amount": 50000,
+      "native_currency": "UAH"
     }
   ],
   "xirr": {
