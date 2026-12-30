@@ -215,6 +215,7 @@ automation:
 # Виплата завтра: опівдні напередодні
 automation:
   - alias: "ODD Invest: завтра виплата"
+    mode: queued # кілька виплат одного дня — кілька повідомлень
     trigger:
       - platform: calendar
         event: start
