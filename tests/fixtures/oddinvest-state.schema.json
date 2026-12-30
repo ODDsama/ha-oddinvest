@@ -999,6 +999,18 @@
             "additionalProperties": { "type": "number" }
           },
           "last_move": { "type": "string", "description": "Дата останнього руху (ISO)" },
+          "repaid": {
+            "type": "array",
+            "description": "Гроші погашених вкладів цілі, ще не перевкладені: новий вклад цілі в тій самій установі бере їх першими (адитивне поле)",
+            "items": {
+              "type": "object",
+              "properties": {
+                "bank": { "type": "string", "description": "Установа; відсутня = у вкладу її не було" },
+                "currency": { "type": "string" },
+                "amount": { "type": "number", "description": "Нативно" }
+              }
+            }
+          },
           "fx_mixed": { "type": "boolean", "description": "Гроші лежать не в тій валюті, у якій названа ціль. Саме тоді курс рухає розрив без жодного руху в журналі, і прогрес може поїхати назад — це не помилка розрахунку" },
           "due_date": { "type": "string", "description": "Дедлайн. Порожньо = ціль без дати: тоді немає ні months_left, ні required_*, ні behind, і це законний стан, а не брак даних" },
           "done_date": { "type": "string", "description": "Ціль закрита — річ куплена. Із наповнення й підсумків випадає, зі списку — ні: журнал під нею і є історія того, як на неї збирали" },
@@ -1093,6 +1105,18 @@
               "currency": { "type": "string" },
               "amount": { "type": "number", "description": "Нативно" },
               "uah": { "type": "number", "description": "грн-екв." }
+            }
+          }
+        },
+        "repaid": {
+          "type": "array",
+          "description": "Скільки з holdings прийшло погашенням вкладів і паперів, а не рухом у журналі: новий запис у резерв у тій самій установі бере їх першими (адитивне поле)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bank": { "type": "string", "description": "Установа; відсутня = у вкладу її не було" },
+              "currency": { "type": "string" },
+              "amount": { "type": "number", "description": "Нативно" }
             }
           }
         },
