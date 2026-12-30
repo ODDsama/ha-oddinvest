@@ -1,5 +1,7 @@
 """Правила сповіщень і календаря — без HA."""
 
+import json
+import pathlib
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -9,6 +11,7 @@ from . import load_module
 rules = load_module("rules")
 models = load_module("models")
 MonthPlan = models.MonthPlan
+FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 
 
 def test_month_key_sent_once_per_month():
@@ -27,11 +30,32 @@ def test_prune_forgets_old_keys():
     assert "npf:2026-09" in kept
 
 
-def test_payment_key_carries_type():
-    """Купон і погашення одного дня — два повідомлення, а не одне."""
-    a = rules.payment_key("coupon", "UA1", "coupon", "2026-09-24")
-    b = rules.payment_key("coupon", "UA1", "redemption", "2026-09-24")
-    assert a != b
+def test_payment_key_format_is_stable():
+    """Ключі лежать у журналі надісланого: інший формат після оновлення
+    прислав би сьогоднішню виплату вдруге."""
+    key = rules.payment_key("coupon", "UA1", "redemption", "2026-09-24")
+    assert key == "coupon:UA1:redemption:2026-09-24"
+
+
+def test_coupon_with_redemption_is_one_message_one_event_one_button():
+    """Відсотки вкладу й тіло одного дня: сповіщення, подія й кнопка робляться
+    по одній на рядок календаря, тож він мусить бути один і на всю суму."""
+    day, isin = "2027-02-01", "deposit:2"
+    row = {"date": day, "isin": isin, "currency": "UAH", "label": "вклад", "native_currency": "USD"}
+    raw = json.loads((FIXTURES / "basic.json").read_text(encoding="utf-8"))
+    raw["calendar"] += [
+        row | {"type": "coupon", "amount": 82.31, "native_amount": 1.95},
+        row | {"type": "redemption", "amount": 21105, "native_amount": 500},
+    ]
+    doc = models.StateDoc.from_payload(json.dumps(raw))
+
+    today = [p for p in doc.calendar if p.date == day]
+    assert [rules.event_title(p) for p in today] == ["Погашення 501,95\u00a0$ · вклад"]
+    assert [rules.payment_key("coupon", p.isin, p.type, p.date) for p in today] == [
+        "coupon:deposit:2:redemption:2027-02-01"
+    ]
+    # «Час вирішити, куди перекласти» — про ту саму суму.
+    assert doc.redemptions_within(7, date(2027, 1, 30)) == tuple(today)
 
 
 def test_event_title_names_the_payment():

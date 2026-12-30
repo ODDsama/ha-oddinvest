@@ -203,6 +203,77 @@ def test_payment_sum_is_what_the_bank_shows():
     assert got.sum_text() == "93,77\u00a0$"
 
 
+REDEMPTION_DAY = "2027-03-17"
+
+
+def _with_last_coupon() -> dict:
+    """Фікстура, де останній купон приходить у день погашення — двома
+    рядками, купон першим, як їх шле сервіс; звітність у доларах."""
+    raw = json.loads(load("basic.json"))
+    body = next(p for p in raw["calendar"] if p["date"] == REDEMPTION_DAY)
+    body |= {"amount": 1133.21, "currency": "USD"}
+    coupon = body | {"type": "coupon", "amount": 93.4, "native_amount": 4137.5}
+    raw["calendar"].insert(raw["calendar"].index(body), coupon)
+    return raw
+
+
+@pytest.mark.parametrize("coupon_first", [True, False])
+def test_last_coupon_and_redemption_are_one_payment(coupon_first):
+    """У банк приходить одна сума — і рядок один, на всю неї, в обох валютах.
+    Порядок рядків одного дня сервіс не обіцяє."""
+    raw = _with_last_coupon()
+    if not coupon_first:
+        raw["calendar"][-2:] = raw["calendar"][:-3:-1]
+    doc = StateDoc.from_payload(json.dumps(raw))
+    (row,) = [p for p in doc.calendar if p.date == REDEMPTION_DAY]
+    assert row.type == "redemption"
+    assert row.sum_text() == "54\u00a0137,50\u00a0₴"
+    assert (row.amount, row.currency) == (1226.61, "USD")
+    # Решта рядків лишилась на місці, і зведення нічого не загубило.
+    assert [p.date for p in doc.calendar] == sorted({p["date"] for p in raw["calendar"]})
+    total = sum(p["native_amount"] for p in raw["calendar"])
+    assert sum(p.native_amount for p in doc.calendar) == total
+
+
+def test_payments_merge_only_within_one_paper_and_day():
+    """Два папери одного дня — два надходження, і купони різних днів теж."""
+    raw = json.loads(load("basic.json"))
+    coupons = [p for p in raw["calendar"] if p["type"] == "coupon"]
+    raw["calendar"] += [p | {"isin": "UA4000999999"} for p in coupons]
+    doc = StateDoc.from_payload(json.dumps(raw))
+    assert len(doc.calendar) == len(raw["calendar"])
+
+
+def test_sensors_see_the_same_payment_as_the_calendar():
+    """next_payment — перший рядок дня, а top_payments обрізано сервісом: обидва
+    могли б показати сам купон, коли сповіщення каже всю суму."""
+    raw = _with_last_coupon()
+    coupon = next(p for p in raw["calendar"] if p["date"] == REDEMPTION_DAY)
+    raw["next_payment"] = {k: v for k, v in coupon.items() if not k.startswith("native_")}
+    raw["top_payments"] = raw["calendar"][: raw["calendar"].index(coupon) + 1]
+    doc = StateDoc.from_payload(json.dumps(raw))
+    row = doc.calendar[-1]
+    assert (row.date, row.amount) == (REDEMPTION_DAY, 1226.61)
+    assert doc.next_payment == row
+    assert doc.top_payments == doc.calendar
+    # Місяць рахує сервіс, і зведення рядків його не чіпає.
+    assert doc.month_incoming_uah == raw["month_incoming_uah"]
+
+
+def test_payments_merge_on_old_service():
+    """Старший сервіс не шле ні рідної суми, ні календаря."""
+    raw = _with_last_coupon()
+    for p in raw["calendar"]:
+        del p["native_amount"], p["native_currency"]
+    doc = StateDoc.from_payload(json.dumps(raw))
+    assert doc.calendar[-1].sum_text() == "1\u00a0226,61\u00a0$"
+
+    raw["top_payments"] = raw.pop("calendar")
+    doc = StateDoc.from_payload(json.dumps(raw))
+    assert doc.top_payments[-1].amount == 1226.61
+    assert doc.next_payment.isin == "deposit:1"
+
+
 def test_rich_scalars_parsed():
     """Показники, що доти жили лише у веб-інтерфейсі."""
     doc = StateDoc.from_payload(load("basic.json"))

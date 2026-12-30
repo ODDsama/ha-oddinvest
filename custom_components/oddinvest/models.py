@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field, fields, replace
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -133,6 +134,34 @@ class PaymentRow:
             value, currency = self.native_amount, self.native_currency
         number = f"{value:,.2f}".replace(",", "\u00a0").replace(".", ",")
         return f"{number}\u00a0{CURRENCY_SYMBOL.get(currency, currency)}"
+
+
+def _arrivals(rows: Iterable[PaymentRow]) -> tuple[PaymentRow, ...]:
+    """Рядки виплат → надходження: одне на папір і день.
+
+    Останній купон приходить разом із погашенням, відсотки вкладу — разом із
+    тілом. У банку це одна сума, і відмітка «отримано» в них одна (ключ — isin
+    і дата). Сервіс шле їх двома рядками, і доти з них виходило два сповіщення
+    з двома кнопками й дві події, а суми з банку не було в жодному.
+
+    Правило те саме, що в календарі застосунку: рядок, у якому є тіло,
+    зветься погашенням.
+    """
+    out: dict[tuple[str, str], PaymentRow] = {}
+    for p in rows:
+        had = out.get((p.isin, p.date))
+        if had is not None:
+            native = None
+            if had.native_amount is not None and p.native_amount is not None:
+                native = had.native_amount + p.native_amount
+            p = replace(
+                had,
+                type=had.type if p.type == "coupon" else p.type,
+                amount=round(had.amount + p.amount, 2),
+                native_amount=native,
+            )
+        out[p.isin, p.date] = p
+    return tuple(out.values())
 
 
 @dataclass(frozen=True)
@@ -711,13 +740,26 @@ class StateDoc:
         def num_map(key: str) -> dict[str, float]:
             return {str(k): float(v) for k, v in (raw.get(key) or {}).items()}
 
+        calendar = _arrivals(rows(PaymentRow, "calendar"))
+        arrivals = {(p.isin, p.date): p for p in calendar}
+
+        # next_payment і top_payments — ті самі виплати, але неповні:
+        # next_payment — лише перший рядок дня, а top_payments обрізано, і
+        # погашення могло лишитись за межею. Тож рядок береться з календаря, а
+        # власний лишається тоді, коли календаря старший сервіс не шле.
+        def arrival(p: PaymentRow) -> PaymentRow:
+            return arrivals.get((p.isin, p.date), p)
+
+        next_payment = _dc(PaymentRow, raw.get("next_payment"))
+        top_payments = _arrivals(_row(PaymentRow, p) for p in raw["top_payments"])
+
         return replace(
             _dc(cls, raw),
             currency=str(raw["currency"]),
-            next_payment=_dc(PaymentRow, raw.get("next_payment")),
+            next_payment=arrival(next_payment) if next_payment else None,
             ladder=tuple(_row(LadderRow, r) for r in raw["ladder"]),
-            top_payments=tuple(_row(PaymentRow, p) for p in raw["top_payments"]),
-            calendar=rows(PaymentRow, "calendar"),
+            top_payments=tuple(arrival(p) for p in top_payments),
+            calendar=calendar,
             settings=_dc(Settings, raw.get("settings")),
             xirr=num_map("xirr"),
             realized={
