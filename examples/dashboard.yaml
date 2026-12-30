@@ -13,7 +13,7 @@ sections:
           - entity: sensor.odd_invest_chastka_usd
           - entity: sensor.odd_invest_ne_perevkladeno
       - type: gauge
-        entity: sensor.odd_invest_prohres_misiatsia
+        entity: sensor.odd_invest_vneseno_vid_potribnogo_na_metu
         name: Внесено від потрібного на мету
         min: 0
         max: 120
@@ -21,33 +21,23 @@ sections:
       - type: entities
         title: Найближче
         entities:
-          - entity: sensor.odd_invest_nastupna_vyplata
+          - entity: sensor.odd_invest_nastupna_viplata
           - entity: sensor.odd_invest_nadkhodzhennia_misiatsia
-          - entity: sensor.odd_invest_strakhovka_dniv_lyshylos
-          - entity: button.odd_invest_onovyty_dani
+          - entity: button.odd_invest_onoviti_dani
       - type: calendar
         entities:
-          - calendar.odd_invest_vyplaty
+          - calendar.odd_invest_viplati
         initial_view: listMonth
 
-# --- Графік «факт vs модель» (потрібна картка apexcharts-card з HACS) ---
-# Факт — історія сенсорів (recorder пише її автоматично).
-# Модель — статистична лінія цілі: month_target × місяців від старту.
+# --- Вкладене й номінал у часі (потрібна картка apexcharts-card з HACS) ---
+# Історію сенсорів recorder пише автоматично.
 #  - type: custom:apexcharts-card
-#    header: { show: true, title: "Факт vs план" }
+#    header: { show: true, title: "Вкладено й номінал" }
 #    graph_span: 365d
 #    series:
 #      - entity: sensor.odd_invest_vkladeno
-#        name: Вкладено (факт)
+#        name: Вкладено
 #        group_by: { func: last, duration: 1d }
 #      - entity: sensor.odd_invest_nominal_portfelia
 #        name: Номінал
 #        group_by: { func: last, duration: 1d }
-#      - entity: sensor.odd_invest_vkladeno
-#        name: План
-#        group_by: { func: last, duration: 1d }
-#        transform: >-
-#          const start = new Date('2026-08-01');
-#          const target = hass.states['number.odd_invest_tsil_na_misiats'].state;
-#          const months = (new Date(x) - start) / 2628e6;
-#          return months > 0 ? months * target : 0;

@@ -16,7 +16,7 @@
 
 ## Вимоги
 
-- Home Assistant ≥ 2024.6 з налаштованою інтеграцією **MQTT**
+- Home Assistant ≥ 2024.12 з налаштованою інтеграцією **MQTT**
   (той самий брокер, куди публікує `oddinvestd`).
 - Запущений `oddinvestd` з увімкненим MQTT (`ODDINVEST_MQTT_ADDR`).
 
@@ -37,6 +37,11 @@ Integration) → встановити → перезавантажити HA.
 відповідає 401 на кнопку «Оновити дані», повзунки цілей і «Отримано» у
 сповіщенні. Дописати його до наявного запису — «Переналаштувати» на картці
 інтеграції, видаляти й ставити наново не треба.
+
+Четверте, **портфель**, — для другого портфеля сервіса. Він додається ще
+одним записом: префікс `oddinvest/<slug>` і той самий slug у цьому полі. У
+головного поле порожнє. Сенсори, дії й посилання кожного запису — про свій
+портфель.
 
 **Публічної адреси серед полів немає навмисно.** Її задає сам сервіс, коли
 власник підключає тунель, і публікує в документі стану
@@ -130,7 +135,8 @@ Integration) → встановити → перезавантажити HA.
 | `refresh` | `button`, оновити довідник НБУ й курс |
 
 Плюс `calendar.*` — усі майбутні виплати all-day подіями, тобто працює з
-calendar-тригерами й офсетами.
+calendar-тригерами й офсетами. У заголовку події — сума, яка прийде в банк,
+і назва: «Купон 200,50 ₴ · UA4000227748».
 
 Доступність усіх сутностей прив'язана до LWT `{prefix}/availability`:
 коли сервіс лягає, вони стають `unavailable`, а не показують останнє
@@ -189,34 +195,32 @@ automation:
   - alias: "ODD Invest: є неперевкладені гроші"
     trigger:
       - platform: state
-        entity_id: binary_sensor.odd_invest_ie_neperevkladeni
+        entity_id: binary_sensor.odd_invest_e_neperevkladeni_viplati
         to: "on"
         for: "24:00:00"
     action:
       - service: notify.mobile_app
         data:
           message: >-
-            {{ state_attr('binary_sensor.odd_invest_ie_neperevkladeni',
-            'uninvested_uah') | round(0) }} грн з виплат чекають покупки.
+            {{ state_attr('binary_sensor.odd_invest_e_neperevkladeni_viplati',
+            'uninvested_uah') | round(0) }}
+            {{ state_attr('binary_sensor.odd_invest_e_neperevkladeni_viplati',
+            'currency') }} з виплат чекають покупки.
 ```
 
 ```yaml
-# Виплата завтра
+# Виплата завтра: опівдні напередодні
 automation:
   - alias: "ODD Invest: завтра виплата"
     trigger:
-      - platform: template
-        value_template: >-
-          {{ states('sensor.odd_invest_nastupna_vyplata') ==
-             (now().date() + timedelta(days=1)) | string }}
+      - platform: calendar
+        event: start
+        entity_id: calendar.odd_invest_viplati
+        offset: "-12:00:00"
     action:
       - service: notify.mobile_app
         data:
-          message: >-
-            Завтра {{ state_attr('sensor.odd_invest_nastupna_vyplata','type') }}
-            {{ state_attr('sensor.odd_invest_nastupna_vyplata','amount') }}
-            {{ state_attr('sensor.odd_invest_nastupna_vyplata','currency') }}
-            по {{ state_attr('sensor.odd_invest_nastupna_vyplata','isin') }}.
+          message: "Завтра: {{ trigger.calendar_event.summary }}."
 ```
 
 ## Контракт
@@ -234,8 +238,7 @@ CI щотижня і на кожен PR ганяє його проти акту�
 версії — без готівки на рахунках.
 
 Сенсори XIRR (`xirr_uah`/`xirr_usd`) з'являються після 30 днів
-історії портфеля. Приклад apexcharts «факт vs план» —
-у `examples/dashboard.yaml`.
+історії портфеля. Приклад графіка apexcharts — у `examples/dashboard.yaml`.
 
 ## Де інтерфейс
 
