@@ -72,6 +72,13 @@ def test_month_plan_lag_threshold(covered, silent):
     assert (lag is None) == silent
 
 
+def test_month_plan_lag_threshold_is_the_option():
+    """Поріг задає людина: ті самі 62% при 50 — ще не привід, при 80 — уже."""
+    plan, day = MonthPlan(1000, 62), date(2026, 9, 28)
+    assert rules.month_plan_lag(plan, 50, day) is None
+    assert rules.month_plan_lag(plan, 80, day) is not None
+
+
 def test_month_plan_lag_silent_without_plan():
     """Плану немає або він цього місяця нічого не обіцяв — відставати нема
     від чого, хай би яким малим був відсоток до мети."""
@@ -81,10 +88,13 @@ def test_month_plan_lag_silent_without_plan():
     assert rules.month_plan_lag(MonthPlan(-500, 0), 80, day) is None
 
 
-def test_month_plan_lag_only_at_month_end():
+@pytest.mark.parametrize("month, last", [(2, 28), (9, 30), (12, 31)])
+def test_month_plan_lag_only_at_month_end(month, last):
+    """Останні дні рахуються від справжнього кінця місяця, а не від 30-го."""
     plan = MonthPlan(1000, 10)
-    assert rules.month_plan_lag(plan, 80, date(2026, 9, 24)) is None
-    assert rules.month_plan_lag(plan, 80, date(2026, 9, 25)) is not None
+    assert rules.month_plan_lag(plan, 80, date(2026, month, last - 6)) is None
+    assert "ще 5 дн." in rules.month_plan_lag(plan, 80, date(2026, month, last - 5))
+    assert "останній день" in rules.month_plan_lag(plan, 80, date(2026, month, last))
 
 
 def test_month_plan_lag_text():
