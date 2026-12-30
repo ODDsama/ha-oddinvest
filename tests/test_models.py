@@ -260,6 +260,38 @@ def test_sensors_see_the_same_payment_as_the_calendar():
     assert doc.month_incoming_uah == raw["month_incoming_uah"]
 
 
+@pytest.mark.parametrize("currency, amount", [("UAH", 320.5), ("USD", 7.26)])
+def test_fund_that_reinvests_shows_only_what_reaches_the_account(currency, amount):
+    """Рента 1 400 ₴, з них на рахунок 320,50 ₴: датчик каже те саме, що й
+    сповіщення, у валюті звітності."""
+    raw = json.loads(load("basic.json"))
+    raw |= {"currency": currency, "rates": {"USD": 44.12}}
+    fund = {
+        "date": "2026-07-01",
+        "isin": "fund:Вигаданий",
+        "type": "coupon",
+        "amount": 1400 if currency == "UAH" else 31.73,
+        "currency": currency,
+        "label": "Вигаданий",
+        "native_amount": 320.5,
+        "native_currency": "UAH",
+    }
+    raw["next_payment"] = {k: v for k, v in fund.items() if not k.startswith("native_")}
+    raw["calendar"].insert(0, fund)
+    raw["top_payments"].insert(0, fund)
+    doc = StateDoc.from_payload(json.dumps(raw))
+    assert doc.next_payment.amount == amount
+    assert doc.top_payments[0].amount == amount
+    assert doc.next_payment.sum_text() == "320,50\u00a0₴"
+    # Решта рядків — як прийшли.
+    assert doc.calendar[1:] == StateDoc.from_payload(load("basic.json")).calendar
+
+    # Без курсів (старший сервіс) — сума документа.
+    del raw["rates"]
+    if currency == "USD":
+        assert StateDoc.from_payload(json.dumps(raw)).next_payment.amount == 31.73
+
+
 def test_payments_merge_on_old_service():
     """Старший сервіс не шле ні рідної суми, ні календаря."""
     raw = _with_last_coupon()

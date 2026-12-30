@@ -136,6 +136,22 @@ class PaymentRow:
         return f"{number}\u00a0{CURRENCY_SYMBOL.get(currency, currency)}"
 
 
+def _on_account(p: PaymentRow, rates: dict[str, float]) -> PaymentRow:
+    """Рядок фонду — із сумою, яка прийде на рахунок, у валюті звітності.
+
+    Фонд, що сам докуповує сертифікати, частину ренти лишає собі: amount його
+    рядка — уся рента, native_amount — решта. Доти «Наступна виплата» показувала
+    перше, а сповіщення про ту саму виплату — друге.
+
+    Лише фонд: у решти amount і є сумою на рахунок, а переклад туди й назад
+    додав би саме заокруглення. Без курсу — сума документа.
+    """
+    have, want = rates.get(p.native_currency), rates.get(p.currency)
+    if not p.isin.startswith("fund:") or p.native_amount is None or not have or not want:
+        return p
+    return replace(p, amount=round(p.native_amount * have / want, 2))
+
+
 def _arrivals(rows: Iterable[PaymentRow]) -> tuple[PaymentRow, ...]:
     """Рядки виплат → надходження: одне на папір і день.
 
@@ -740,7 +756,9 @@ class StateDoc:
         def num_map(key: str) -> dict[str, float]:
             return {str(k): float(v) for k, v in (raw.get(key) or {}).items()}
 
-        calendar = _arrivals(rows(PaymentRow, "calendar"))
+        # ₴ за одиницю валюти; самої гривні сервіс у курсах не шле.
+        rates = {BOOK_CURRENCY: 1.0, **num_map("rates")}
+        calendar = _arrivals(_on_account(p, rates) for p in rows(PaymentRow, "calendar"))
         arrivals = {(p.isin, p.date): p for p in calendar}
 
         # next_payment і top_payments — ті самі виплати, але неповні:
@@ -751,7 +769,9 @@ class StateDoc:
             return arrivals.get((p.isin, p.date), p)
 
         next_payment = _dc(PaymentRow, raw.get("next_payment"))
-        top_payments = _arrivals(_row(PaymentRow, p) for p in raw["top_payments"])
+        top_payments = _arrivals(
+            _on_account(_row(PaymentRow, p), rates) for p in raw["top_payments"]
+        )
 
         return replace(
             _dc(cls, raw),
