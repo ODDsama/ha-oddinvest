@@ -74,7 +74,7 @@ class NotificationManager:
         open_url, а не base_url: кнопку тисне людина з телефона, і поза
         домом адреса локальної мережі не відкриється."""
         # mobile_app розуміє action=URI з полем uri.
-        uri = f"{self._entry.runtime_data.open_url}/#/{route}"
+        uri = f"{self._entry.runtime_data.open_url}#/{route}"
         return {"action": "URI", "title": title, "uri": uri}
 
     @callback

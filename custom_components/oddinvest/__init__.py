@@ -31,7 +31,7 @@ from .const import (
     SERVICE_MARK_PAYMENT,
     SERVICE_REFRESH,
 )
-from .actions import parse_received, pick_targets, rest_headers
+from .actions import app_url, parse_received, pick_targets, rest_headers
 from .alerts import STORE_VERSION, NotificationManager
 from .models import ContractError, SchemaMismatch, StateDoc
 
@@ -99,7 +99,7 @@ class OddInvestData(DataUpdateCoordinator[StateDoc | None]):
 
     @property
     def open_url(self) -> str:
-        """Звідки застосунок відкриває ЛЮДИНА.
+        """Звідки застосунок відкриває ЛЮДИНА — на портфелі цього запису.
 
         Публічна адреса приходить ДОКУМЕНТОМ (settings.public_url): її
         задає сам сервіс, коли власник підключає тунель на сторінці
@@ -109,7 +109,7 @@ class OddInvestData(DataUpdateCoordinator[StateDoc | None]):
         адреса REST.
         """
         s = self.state.settings if self.state else None
-        return (s.public_url if s and s.public_url else "") or self.base_url
+        return app_url((s.public_url if s else "") or self.base_url, self.portfolio)
 
 
 @callback

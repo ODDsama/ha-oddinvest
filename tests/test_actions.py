@@ -43,6 +43,13 @@ def test_parse_ignores_foreign_actions():
     assert actions.parse_received("other:UA4000227748:2026-07-20") is None
 
 
+def test_app_url_names_the_portfolio():
+    """Кнопка відкриває портфель свого запису; головний теж названий —
+    браузер памʼятає останній відкритий, і це міг бути інший."""
+    assert actions.app_url("http://host:8080", "peer") == "http://host:8080/?p=peer"
+    assert actions.app_url("https://oi.example", "") == "https://oi.example/?p=main"
+
+
 # ---- заголовки REST: дія з запису другого портфеля мусить іти в ТОЙ портфель
 
 

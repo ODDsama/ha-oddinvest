@@ -21,6 +21,9 @@ from __future__ import annotations
 
 ACTION_RECEIVED = "oi_received"
 
+# Slug головного портфеля в сервісі; у запису інтеграції він порожній.
+MAIN_PORTFOLIO = "main"
+
 
 def received_action(isin: str, pay_date: str, entry_id: str) -> str:
     """Ідентифікатор кнопки «Отримано» для виплати по isin у день pay_date.
@@ -54,6 +57,17 @@ def parse_received(action: str) -> tuple[str, str, str] | None:
     if not sep or not isin or len(pay_date) != 10:
         return None
     return entry, isin, pay_date
+
+
+def app_url(base: str, portfolio: str) -> str:
+    """Адреса застосунку, відкритого на портфелі цього запису.
+
+    Без ?p= браузер показує той портфель, який відкривали останнім, і кнопка
+    зі сповіщення другого портфеля вела б у перший. Головний називається
+    теж: після чужого сповіщення памʼять браузера стоїть на чужому.
+    Сторінку дописують хешем, після портфеля: «…/?p=peer#/plan/debts/state».
+    """
+    return f"{base}/?p={portfolio or MAIN_PORTFOLIO}"
 
 
 def pick_targets(entry_ids: list[str], wanted: str) -> list[str]:
