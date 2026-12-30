@@ -385,6 +385,9 @@ SENSORS: tuple[OddInvestSensorDescription, ...] = (
         value_fn=lambda d: d.month_invested_uah,
         attrs_fn=lambda d: {"target_uah": d.month_target_uah},
     ),
+    # Знаменник — уся сума, потрібна на місяць для мети, а не план доходу. План
+    # буває меншим, тож мале число тут і наприкінці місяця не означає, що
+    # людина відстала; відставання міряє сповіщення (rules.month_plan_lag).
     OddInvestSensorDescription(
         key="month_progress_pct",
         translation_key="month_progress_pct",

@@ -82,7 +82,7 @@
         "name": "Monthly contributions"
       },
       "month_progress_pct": {
-        "name": "Month progress"
+        "name": "Contributed vs needed for goal"
       },
       "month_incoming_uah": {
         "name": "Month incoming"
