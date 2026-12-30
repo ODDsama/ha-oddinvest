@@ -145,7 +145,8 @@
           ]
         },
         "amount": {
-          "type": "number"
+          "type": "number",
+          "description": "Скільки прийде на рахунок, у валюті звітності. У фонду, що сам докуповує сертифікати, це решта після докупівлі, а не вся рента, як в amount того самого рядка calendar"
         },
         "currency": {
           "type": "string",
@@ -237,7 +238,7 @@
     },
     "calendar": {
       "type": "array",
-      "description": "Повний горизонт майбутніх виплат (v0.2+, адитивне поле). Виплати, з якої на рахунок не прийде нічого, тут немає: фонд докупив на всю ренту",
+      "description": "Повний горизонт майбутніх виплат (v0.2+, адитивне поле). Виплати, з якої на рахунок не прийде нічого, тут немає: фонд докупив на всю ренту. Відміченої «Отримано» раніше за графік — теж: ці гроші вже прийшли",
       "items": {
         "type": "object",
         "required": [
@@ -683,9 +684,9 @@
           "title": { "type": "string", "description": "саме рішення, одним рядком" },
           "why": { "type": "string", "description": "чому воно тут" },
           "when": { "type": "string", "description": "дата, строк або головне число задачі" },
-          "action": { "type": "string", "enum": ["record-buy", "top-up-deposit", "open-deposit", "fill-reserve", "record-npf", "confirm-payment", "record-receipt", "review-limits", "see-suggestions", "review-deposit", "how-to-fund", "confirm-route", "fill-goal", "pay-planned", "pay-card", "review-rebalance"], "description": "семантичний ТОКЕН дії, а не підпис кнопки: маршрутизувати по перекладеній прозі означало б ламати посилання кожною редактурою. Порожньо, коли робити нічого не треба" },
+          "action": { "type": "string", "enum": ["record-buy", "top-up-deposit", "open-deposit", "fill-reserve", "record-npf", "confirm-payment", "record-receipt", "review-limits", "see-suggestions", "review-deposit", "how-to-fund", "mark-fund-price", "confirm-route", "fill-goal", "pay-planned", "pay-card", "review-rebalance", "refresh-nbu"], "description": "семантичний ТОКЕН дії, а не підпис кнопки: маршрутизувати по перекладеній прозі означало б ламати посилання кожною редактурою. Порожньо, коли робити нічого не треба" },
           "amount_uah": { "type": "number", "description": "сума, про яку йдеться, грн-екв.: проза для людини, число для автоматизації" },
-          "ref": { "type": "string", "description": "конкретний запис, якого задача стосується: deposit:<id> | goal:<id> | fund:<назва> | month:<YYYY-MM> (місяць, надходження якого не відмічено). Порожньо — задача не про один запис (адитивне поле)" }
+          "ref": { "type": "string", "description": "конкретний запис, якого задача стосується: deposit:<id> | goal:<id> | fund:<назва> | npf:<назва> | bond:<ISIN> | reserve (резерв загалом) | reserve:<валюта>:<установа> чи goal:<id>:<валюта>:<установа> (погашене, що лежить там готівкою) | month:<YYYY-MM> (місяць, надходження якого не відмічено). Порожньо — задача не про один запис (адитивне поле)" }
         },
         "required": ["id", "sev", "rank", "title", "why"]
       }
@@ -820,10 +821,10 @@
     },
     "capital_delta_30": {
       "type": "object",
-      "description": "Як змінився капітал за останні 30 днів проти добового знімка. Відсутнє, доки знімка місячної давнини немає: перший місяць життя бази число не вигадується. ДВА числа, а не одне: скільки змінилось і скільки з цього внесено ззовні — інакше власний внесок читався б як заробіток (адитивне поле)",
+      "description": "Як змінився капітал за останні 30 днів. Старт складено з журналів, а не зі знімка: запис, внесений заднім числом, заробітком не читається. Відсутнє, доки в портфелі немає жодного запису. ДВА числа, а не одне: скільки змінилось і скільки з цього внесено ззовні — інакше власний внесок читався б як заробіток (адитивне поле)",
       "properties": {
-        "from_date": { "type": "string", "description": "Дата знімка, з яким порівнюємо: останній на 30 і більше днів тому (знімок може бути пропущений, тоді береться найближчий старший)" },
-        "from_uah": { "type": "number", "description": "Капітал у тому знімку" },
+        "from_date": { "type": "string", "description": "День, від вечора якого лічимо: рівно 30 днів тому" },
+        "from_uah": { "type": "number", "description": "Капітал увечері того дня, за тодішніми цінами й курсом; нуль — у портфелі ще нічого не було" },
         "delta_uah": { "type": "number", "description": "Капітал зараз мінус капітал тоді, зі знаком" },
         "delta_pct": { "type": "number", "description": "Те саме у відсотках від капіталу тоді" },
         "contributed_uah": { "type": "number", "description": "Зовнішні гроші за вікно НЕТТО: покупки мінус виплати й виходи всіх інструментів, плюс подушка й цілі — кожен рух курсом НБУ свого дня" }
@@ -1352,9 +1353,9 @@
             "type": "object",
             "properties": {
               "lever": { "type": "string", "enum": ["contrib", "rate", "deval", "deadline", "goal", "step_contrib", "step_rate"], "description": "Який вхід зсунуто. step_contrib і step_rate — ті самі внесок і ставка, зрушені в ОДНАКОВИХ кроках: решта рядків рухає внесок множниками, а ставку пунктами, і прочитати з них «що сильніше» неможливо" },
-              "factor": { "type": "number", "description": "Множник (важелі contrib і goal)" },
+              "factor": { "type": "number", "description": "Множник (важелі contrib і goal). У contrib його немає, коли в папери майже нічого не йде: тоді рядки — чверть, половина й усе потрібне для мети, зі зсувом у delta_uah" },
               "delta_pp": { "type": "number", "description": "Зсув у п.п. (важелі rate, deval і step_rate)" },
-              "delta_uah": { "type": "number", "description": "Зсув у ₴/міс (важіль step_contrib): крок узятий від нинішнього темпу й округлений до круглого числа" },
+              "delta_uah": { "type": "number", "description": "Зсув у ₴/міс. step_contrib — крок від нинішнього темпу (без нього — від потрібного), округлений до круглого числа; contrib — лише там, де немає factor" },
               "delta_months": { "type": "integer", "description": "Зсув у місяцях (важіль deadline)" },
               "value": { "type": "number", "description": "Величина ПІСЛЯ зсуву, у своїй одиниці: ₴/міс, %, п.п., ₴ або місяців" },
               "value_uah": { "type": "number", "description": "Те саме значення грішми для важелів contrib, step_contrib і goal — у валюті документа (schema 3); value для них лишається гривневим" },
