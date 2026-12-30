@@ -142,6 +142,7 @@
   "income_monthly_now": 1240.5,
   "month_invested_uah": 4500,
   "month_deposited_uah": 4500,
+  "month_contributed_uah": 4500,
   "month_target_uah": 5000,
   "month_progress_pct": 90,
   "month_incoming_uah": 4437.5,
@@ -249,6 +250,24 @@
     "bonds": 7.1,
     "deposits": 5.5,
     "funds": 5.62
+  },
+  "forecast": {
+    "date": "2030-01-01",
+    "months": 41,
+    "goal_amount": 1000000,
+    "contrib_plan": 5000,
+    "rows": [
+      {
+        "key": "realistic",
+        "label": "Реалістично",
+        "amount": 1000000,
+        "required_monthly": 5000,
+        "required_total_monthly": 5000,
+        "rate_pct": 15,
+        "contrib_monthly": 5000,
+        "devaluation_pct": 6
+      }
+    ]
   },
   "independence": {
     "target_uah": 30000,
