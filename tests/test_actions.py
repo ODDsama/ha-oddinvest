@@ -60,12 +60,12 @@ def test_main_portfolio_sends_no_portfolio_header():
 
 
 def test_other_portfolio_sends_its_slug():
-    assert actions.rest_headers("tok", "second") == {
+    assert actions.rest_headers("tok", "peer") == {
         "Authorization": "Bearer tok",
-        "X-Portfolio": "second",
+        "X-Portfolio": "peer",
     }
 
 
 def test_portfolio_without_token():
     """Сервіс без пароля: токена немає, а портфель однаково мусить дійти."""
-    assert actions.rest_headers("", "second") == {"X-Portfolio": "second"}
+    assert actions.rest_headers("", "peer") == {"X-Portfolio": "peer"}
