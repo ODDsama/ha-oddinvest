@@ -1,5 +1,6 @@
 # Приклад секції Lovelace-дашборда для ODD Invest.
-# Підстав свої entity_id (Налаштування -> Пристрої -> ODD Invest).
+# entity_id — такі, як HA створює їх для першого запису. Для другого портфеля
+# підстав свої (Налаштування -> Пристрої -> ODD Invest).
 type: sections
 sections:
   - type: grid
@@ -8,12 +9,12 @@ sections:
         heading: Портфель
       - type: entities
         entities:
-          - entity: sensor.odd_invest_vkladeno
-          - entity: sensor.odd_invest_nominal_portfelia
-          - entity: sensor.odd_invest_chastka_usd
-          - entity: sensor.odd_invest_ne_perevkladeno
+          - entity: sensor.odd_invest_invested
+          - entity: sensor.odd_invest_portfolio_nominal
+          - entity: sensor.odd_invest_usd_share
+          - entity: sensor.odd_invest_uninvested
       - type: gauge
-        entity: sensor.odd_invest_vneseno_vid_potribnogo_na_metu
+        entity: sensor.odd_invest_contributed_vs_needed_for_goal
         name: Внесено від потрібного на мету
         min: 0
         max: 120
@@ -21,12 +22,12 @@ sections:
       - type: entities
         title: Найближче
         entities:
-          - entity: sensor.odd_invest_nastupna_viplata
-          - entity: sensor.odd_invest_nadkhodzhennia_misiatsia
-          - entity: button.odd_invest_onoviti_dani
+          - entity: sensor.odd_invest_next_payment
+          - entity: sensor.odd_invest_month_incoming
+          - entity: button.odd_invest_refresh_data
       - type: calendar
         entities:
-          - calendar.odd_invest_viplati
+          - calendar.odd_invest_payments
         initial_view: listMonth
 
 # --- Вкладене й номінал у часі (потрібна картка apexcharts-card з HACS) ---
@@ -35,9 +36,9 @@ sections:
 #    header: { show: true, title: "Вкладено й номінал" }
 #    graph_span: 365d
 #    series:
-#      - entity: sensor.odd_invest_vkladeno
+#      - entity: sensor.odd_invest_invested
 #        name: Вкладено
 #        group_by: { func: last, duration: 1d }
-#      - entity: sensor.odd_invest_nominal_portfelia
+#      - entity: sensor.odd_invest_portfolio_nominal
 #        name: Номінал
 #        group_by: { func: last, duration: 1d }

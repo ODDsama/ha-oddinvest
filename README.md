@@ -55,8 +55,9 @@ Integration) → встановити → перезавантажити HA.
 
 Тридцять девʼять: 26 `sensor`, 7 `binary_sensor`, 3 `number`, по одному
 `date`, `button` і `calendar`. Префікс `entity_id` — `odd_invest_` (від імені пристрою
-«ODD Invest»); нижче — ключі, бо саме вони стабільні, а `entity_id`
-залежить від транслітерації назви.
+«ODD Invest»); нижче — ключі, бо саме вони стабільні. Решту `entity_id` HA
+складає з назви сутності — з англійської й тоді, коли сама HA українською:
+`sensor.odd_invest_next_payment`, а на екрані — «Наступна виплата».
 
 **Скільки в мене є** (`sensor`)
 
@@ -197,16 +198,16 @@ automation:
   - alias: "ODD Invest: є неперевкладені гроші"
     trigger:
       - platform: state
-        entity_id: binary_sensor.odd_invest_e_neperevkladeni_viplati
+        entity_id: binary_sensor.odd_invest_uninvested_payouts_present
         to: "on"
         for: "24:00:00"
     action:
       - service: notify.mobile_app
         data:
           message: >-
-            {{ state_attr('binary_sensor.odd_invest_e_neperevkladeni_viplati',
+            {{ state_attr('binary_sensor.odd_invest_uninvested_payouts_present',
             'uninvested_uah') | round(0) }}
-            {{ state_attr('binary_sensor.odd_invest_e_neperevkladeni_viplati',
+            {{ state_attr('binary_sensor.odd_invest_uninvested_payouts_present',
             'currency') }} з виплат чекають покупки.
 ```
 
@@ -217,7 +218,7 @@ automation:
     trigger:
       - platform: calendar
         event: start
-        entity_id: calendar.odd_invest_viplati
+        entity_id: calendar.odd_invest_payments
         offset: "-12:00:00"
     action:
       - service: notify.mobile_app
