@@ -7,7 +7,12 @@
 
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date, datetime, timedelta
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .models import MonthPlan
 
 # SENT_KEEP_DAYS — скільки днів журнал надісланого памʼятає ключ. Ключ
 # несе свій ПЕРІОД (день, місяць, дату погашення), тож «ключ уже є» і
@@ -42,6 +47,29 @@ def card_due_stage(days: int) -> str | None:
     if days < 0:
         return "overdue"
     return str(days) if days in (7, 3, 1, 0) else None
+
+
+def month_plan_lag(plan: MonthPlan | None, threshold: int, today: date) -> str | None:
+    """Що сказати про відставання від плану місяця, або None, коли мовчати.
+
+    Міряється планом, а не month_progress_pct: той ділить внесене на всю
+    суму, потрібну щомісяця для мети, а план доходу буває набагато меншим за
+    неї. Людина, яка внесла все, що збиралась, діставала б докір щомісяця.
+    Без плану (або коли він цього місяця нічого не обіцяв) відставати нема
+    від чого.
+
+    Лише в останні дні: доти гроші місяця могли ще не прийти. З порогом
+    звіряється те саме округлене число, що стоїть у тексті й на плитці
+    застосунку, — інакше при порозі 80 прийшло б «внесено 80%».
+    """
+    if plan is None or plan.plan_uah <= 0:
+        return None
+    days_left = monthrange(today.year, today.month)[1] - today.day
+    pct = int(max(0.0, plan.covered_pct) + 0.5)
+    if days_left > 5 or pct >= threshold:
+        return None
+    when = f"Маєш ще {days_left} дн." if days_left else "Сьогодні останній день"
+    return f"Внесено {pct}% плану місяця. {when}, щоб закинути решту."
 
 
 def prefix_matches_portfolio(prefix: str, portfolio: str) -> bool:

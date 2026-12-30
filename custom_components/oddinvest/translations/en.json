@@ -44,7 +44,7 @@
           "notify_service": "notify service (e.g. telegram or mobile_app_...)",
           "notify_coupon": "Coupon/redemption received",
           "notify_tomorrow": "Payment tomorrow",
-          "notify_goal": "Behind monthly goal",
+          "notify_goal": "Behind the month's plan",
           "notify_actions": "Action buttons in notifications (mobile_app only)",
           "notify_card_due": "Card statement date (7, 3, 1 days ahead, on the day, and once missed without a payment)",
           "notify_card_stale": "Card reconciliation is stale",
@@ -53,7 +53,7 @@
           "notify_concentration": "Concentration limit exceeded",
           "notify_auction": "Auction beats portfolio yield",
           "notify_npf_contribution": "Pension contribution missing this month",
-          "goal_threshold": "Goal threshold, % (below → warn)"
+          "goal_threshold": "Month's plan threshold, % (contributed less → warn)"
         }
       }
     }

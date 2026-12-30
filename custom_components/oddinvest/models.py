@@ -259,6 +259,20 @@ class DebtPlan:
         return min(dated, key=lambda c: c.days_to_due)
 
 
+@dataclass(frozen=True)
+class MonthPlan:
+    """План доходу на цей місяць: скільки обіцяно і яку частку вже внесено.
+
+    covered_pct рахує сервіс — той самий відсоток, що на плитці «Цей місяць»:
+    буває понад 100, а буває й відʼємним, коли забрано більше, ніж внесено.
+    Нуль сервіс не шле (omitempty), тож план без covered_pct означає «ще не
+    внесено нічого», а не «невідомо».
+    """
+
+    plan_uah: float = 0.0
+    covered_pct: float = 0.0
+
+
 # IdleCash і IdleCost (простій вільних грошей брокера та його ціна) прибрано
 # в schema 4: простій міряв залишок РАХУНКУ проти квитка, а рахунків
 # застосунок більше не веде. Те, що від простою лишилось осмисленого, —
@@ -506,6 +520,9 @@ class StateDoc:
     capital_delta_30: CapitalDelta | None = None
     # debt — борг і картки. None = боргів немає або сервіс старший.
     debt: DebtPlan | None = None
+    # month_plan — план доходу на цей місяць. None = плану немає або сервіс
+    # старший за поле.
+    month_plan: MonthPlan | None = None
     concentration: tuple[ConcentrationRow, ...] = field(default_factory=tuple)
     # market_yield — крива первинного ринку. Сутностей із неї немає (це
     # таблиця), але сповіщення читає з неї найсвіжіший рядок.
@@ -694,6 +711,7 @@ class StateDoc:
             reserve=_dc(Reserve, raw.get("reserve")),
             capital_delta_30=_dc(CapitalDelta, raw.get("capital_delta_30")),
             debt=_debt(raw.get("debt")),
+            month_plan=_dc(MonthPlan, raw.get("month_plan")),
             concentration=rows(ConcentrationRow, "concentration"),
             market_yield=rows(MarketYieldRow, "market_yield"),
             fx_window=rows(FXWindowRow, "fx_window"),

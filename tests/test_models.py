@@ -70,6 +70,7 @@ def test_parse_tasks():
         ("settings", None),
         ("calendar", ()),
         ("debt", None),
+        ("month_plan", None),
     ],
 )
 def test_absent_on_old_service(key, empty):
@@ -605,6 +606,19 @@ def test_debt_parsed():
     # Похідні для сенсорів: сума «принести» і найближча картка.
     assert doc.debt.bring_by_due_uah() == 15400
     assert doc.debt.nearest() is card
+
+
+def test_month_plan_parsed():
+    """План без covered_pct — це «внесено нуль»: сервіс нуля не шле, і читати
+    пропуск як «невідомо» означало б мовчати саме тоді, коли не внесено нічого."""
+    raw = json.loads(load("basic.json"))
+    raw["month_plan"] = {"month": "2026-07", "plan_uah": 5000, "covered_pct": 62.5}
+    plan = StateDoc.from_payload(json.dumps(raw)).month_plan
+    assert (plan.plan_uah, plan.covered_pct) == (5000, 62.5)
+
+    del raw["month_plan"]["covered_pct"]
+    plan = StateDoc.from_payload(json.dumps(raw)).month_plan
+    assert (plan.plan_uah, plan.covered_pct) == (5000, 0)
 
 
 def test_debt_nearest_skips_unknown_and_undated():

@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import asyncio
-import calendar as _cal
 import logging
 from datetime import timedelta
 from typing import Any
@@ -20,7 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .actions import received_action
 from .const import CARD_MARK_STALE_DAYS, DOMAIN, NOTIFY_OPTIONS, STALE_AFTER_H
-from .rules import card_due_stage, payment_key, prune_sent
+from .rules import card_due_stage, month_plan_lag, payment_key, prune_sent
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -248,14 +247,10 @@ class NotificationManager:
                 )
 
         if self._opt("notify_goal"):
-            last = _cal.monthrange(today.year, today.month)[1]
             threshold = int(self._entry.options.get("goal_threshold", 80))
-            if today.day >= last - 5 and st.month_progress_pct < threshold:
-                await self._send(
-                    f"goal:{today.year}-{today.month}",
-                    f"📉 Місячна ціль виконана на {st.month_progress_pct}%. "
-                    f"Лишилось {last - today.day} дн.",
-                )
+            lag = month_plan_lag(st.month_plan, threshold, today)
+            if lag is not None:
+                await self._send(f"goal:{today.year}-{today.month}", f"📉 {lag}")
 
     async def _send(
         self, key: str, message: str, actions: list[dict[str, str]] | None = None

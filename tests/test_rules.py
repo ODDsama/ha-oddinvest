@@ -2,9 +2,12 @@
 
 from datetime import date, datetime, timedelta, timezone
 
+import pytest
+
 from . import load_module
 
 rules = load_module("rules")
+MonthPlan = load_module("models").MonthPlan
 
 
 def test_month_key_sent_once_per_month():
@@ -56,6 +59,46 @@ def test_card_due_stage_does_not_go_silent_after_the_date():
     днів кінчався нулем, і про пропущений платіж не казав ніхто."""
     assert [rules.card_due_stage(d) for d in (8, 7, 3, 2, 1, 0)] == [None, "7", "3", None, "1", "0"]
     assert rules.card_due_stage(-1) == rules.card_due_stage(-40) == "overdue"
+
+
+@pytest.mark.parametrize(
+    "covered, silent",
+    [(0, False), (79.4, False), (79.5, True), (80, True), (130, True)],
+)
+def test_month_plan_lag_threshold(covered, silent):
+    """Поріг — проти плану місяця, і звіряється те число, що в тексті:
+    79,5 показалось би як 80%, а це вже не менше за поріг."""
+    lag = rules.month_plan_lag(MonthPlan(1000, covered), 80, date(2026, 9, 28))
+    assert (lag is None) == silent
+
+
+def test_month_plan_lag_silent_without_plan():
+    """Плану немає або він цього місяця нічого не обіцяв — відставати нема
+    від чого, хай би яким малим був відсоток до мети."""
+    day = date(2026, 9, 28)
+    assert rules.month_plan_lag(None, 80, day) is None
+    assert rules.month_plan_lag(MonthPlan(0, 0), 80, day) is None
+    assert rules.month_plan_lag(MonthPlan(-500, 0), 80, day) is None
+
+
+def test_month_plan_lag_only_at_month_end():
+    plan = MonthPlan(1000, 10)
+    assert rules.month_plan_lag(plan, 80, date(2026, 9, 24)) is None
+    assert rules.month_plan_lag(plan, 80, date(2026, 9, 25)) is not None
+
+
+def test_month_plan_lag_text():
+    plan = MonthPlan(1000, 61.6)
+    assert rules.month_plan_lag(plan, 80, date(2026, 9, 25)) == (
+        "Внесено 62% плану місяця. Маєш ще 5 дн., щоб закинути решту."
+    )
+    assert rules.month_plan_lag(plan, 80, date(2026, 9, 30)) == (
+        "Внесено 62% плану місяця. Сьогодні останній день, щоб закинути решту."
+    )
+    # Забрано більше, ніж внесено: «внесено −15%» не каже нічого.
+    assert rules.month_plan_lag(MonthPlan(1000, -15), 80, date(2026, 9, 30)).startswith(
+        "Внесено 0% плану місяця."
+    )
 
 
 def test_prefix_matches_portfolio():
