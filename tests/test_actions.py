@@ -69,3 +69,25 @@ def test_other_portfolio_sends_its_slug():
 def test_portfolio_without_token():
     """Сервіс без пароля: токена немає, а портфель однаково мусить дійти."""
     assert actions.rest_headers("", "peer") == {"X-Portfolio": "peer"}
+
+
+# ---- відмова сервіса: людина мусить прочитати причину, а не JSON
+
+
+def test_refusal_speaks_with_the_words_of_the_service():
+    body = '{"error":"дата мети: 0026-01-01 — перевір рік"}'
+    assert actions.refusal(400, body) == "oddinvestd відмовив: дата мети: 0026-01-01 — перевір рік"
+
+
+def test_refusal_that_is_a_question_says_where_to_answer():
+    """Довге питання не обрізається, і сказано, що запису не сталось."""
+    ask = "У резерві 13 987,31 ₴, а стане −11 500,00 ₴. " * 9
+    got = actions.refusal(409, '{"confirm":true,"error":"%s"}' % ask.strip())
+    assert got.startswith(ask.strip())
+    assert "Нічого не записано" in got and "в застосунку" in got
+
+
+def test_refusal_from_something_else_keeps_the_code():
+    """Відповів проксі, а не сервіс: пояснення немає, тож лишається код."""
+    for body in ("<html>502</html>", "", "[]", '{"detail":"x"}'):
+        assert actions.refusal(502, body) == f"oddinvestd відповів 502: {body}"

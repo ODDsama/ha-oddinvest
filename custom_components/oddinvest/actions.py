@@ -19,6 +19,8 @@ mobile_app_notification_action з полем action. Telegram має інший
 
 from __future__ import annotations
 
+import json
+
 ACTION_RECEIVED = "oi_received"
 
 # Slug головного портфеля в сервісі; у запису інтеграції він порожній.
@@ -113,3 +115,20 @@ def rest_headers(token: str, portfolio: str) -> dict[str, str]:
     if portfolio:
         headers[PORTFOLIO_HEADER] = portfolio
     return headers
+
+
+def refusal(status: int, body: str) -> str:
+    """Відмова сервіса його ж словами.
+
+    Сервіс пояснює її сам, полем error, а людина бачила код і JSON із дужками.
+    confirm — не відмова, а питання («готівки стане менше нуля»): у застосунку на
+    нього відповідають кнопкою, звідси ж відповісти нічим, тож так і сказано.
+    """
+    try:
+        doc = json.loads(body)
+        text = str(doc["error"])
+    except (ValueError, TypeError, KeyError):
+        return f"oddinvestd відповів {status}: {body[:200]}"
+    if doc.get("confirm"):
+        return f"{text} Нічого не записано: підтвердити це можна лише в застосунку."
+    return f"oddinvestd відмовив: {text}"

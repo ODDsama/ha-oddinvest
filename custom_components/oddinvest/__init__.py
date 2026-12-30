@@ -31,7 +31,7 @@ from .const import (
     SERVICE_MARK_PAYMENT,
     SERVICE_REFRESH,
 )
-from .actions import app_url, parse_received, pick_targets, rest_headers
+from .actions import app_url, parse_received, pick_targets, refusal, rest_headers
 from .alerts import STORE_VERSION, NotificationManager
 from .models import ContractError, SchemaMismatch, StateDoc
 
@@ -254,8 +254,7 @@ async def _request(
                     "і встав його в «Переналаштувати» цієї інтеграції"
                 )
             if resp.status >= 400:
-                body = await resp.text()
-                raise HomeAssistantError(f"oddinvestd відповів {resp.status}: {body[:200]}")
+                raise HomeAssistantError(refusal(resp.status, await resp.text()))
     except aiohttp.ClientError as err:
         raise HomeAssistantError(f"Не досягли oddinvestd за {url}: {err}") from err
 
