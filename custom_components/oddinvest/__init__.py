@@ -121,9 +121,12 @@ def _note_app_version(hass: HomeAssistant, entry: ConfigEntry, version: str) -> 
     if not version:
         return
     reg = dr.async_get(hass)
-    device = reg.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
-    if device is not None and device.sw_version != version:
-        reg.async_update_device(device.id, sw_version=version)
+    # Пристрій у запису один (entity.py), тож шукати його за ключем не треба.
+    # async_get_device зникає в HA 2027.8, а його заміни немає у версіях до
+    # 2026.8; перелік пристроїв запису є в усіх, з якими інтеграція працює.
+    for device in dr.async_entries_for_config_entry(reg, entry.entry_id):
+        if device.sw_version != version:
+            reg.async_update_device(device.id, sw_version=version)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: OddInvestConfigEntry) -> bool:
