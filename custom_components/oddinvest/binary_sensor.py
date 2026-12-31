@@ -140,7 +140,7 @@ def _data_stale_attrs(st: StateDoc) -> dict[str, Any]:
 PROBLEM = BinarySensorDeviceClass.PROBLEM
 
 BINARY_SENSORS: tuple[OddInvestBinaryDescription, ...] = (
-    # ON = є виплати, які надійшли і не перевкладені. currency — щоб
+    # ON = є виплати, які надійшли, а їх не вклали й не відклали. currency — щоб
     # сповіщення (blueprint uninvested_reminder) казало суму в тій валюті,
     # у якій вона є, а не «грн» наосліп.
     OddInvestBinaryDescription(

@@ -533,7 +533,7 @@ SENSORS: tuple[OddInvestSensorDescription, ...] = (
     ),
     # idle_cost_month_uah (ціна простою вільних грошей брокера) прибрано в
     # schema 4 разом із рахунками: простій міряв залишок рахунку проти
-    # квитка. Виплата, за якою ще не купили, — це uninvested_uah.
+    # квитка. Виплата, яку ще не вклали, — це uninvested_uah.
     OddInvestSensorDescription(
         key="debt_total_uah",
         translation_key="debt_total_uah",

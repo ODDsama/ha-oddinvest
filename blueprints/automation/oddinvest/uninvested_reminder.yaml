@@ -1,8 +1,8 @@
 blueprint:
   name: "ODD Invest: нагадування перевкласти виплати"
   description: >-
-    Сповіщення, коли виплати прийшли, а покупки за ними немає довше
-    заданого часу.
+    Сповіщення, коли виплати прийшли, а їх довше заданого часу не вклали
+    й не відклали в резерв чи ціль.
   domain: automation
   input:
     uninvested_sensor:
@@ -38,6 +38,6 @@ actions:
         Виплати на
         {{ state_attr(trigger.entity_id, 'uninvested_uah') | round(0) }}
         {{ state_attr(trigger.entity_id, 'currency') or 'UAH' }}
-        чекають покупки. Купи щось у Дії.
+        ще не вкладено. Купи папір або відклади в резерв чи ціль.
 
 mode: single
