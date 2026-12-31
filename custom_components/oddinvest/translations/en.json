@@ -24,7 +24,7 @@
     },
     "error": {
       "cannot_connect": "Failed to connect to oddinvestd",
-      "invalid_auth": "oddinvestd is password-protected and rejects this token (ODDINVEST_AUTH_TOKEN)",
+      "invalid_auth": "oddinvestd is password-protected and rejects this token. Issue a new one in the app: “Налаштування → Доступ ззовні”",
       "bad_contract": "Service responded but the state document violates the contract (version mismatch?)",
       "unknown_portfolio": "The service has no portfolio with this slug",
       "prefix_mismatch": "The MQTT prefix does not match the portfolio: for a portfolio slug it must end with \"/\" followed by the slug (for example \"oddinvest/peer\"), which is how the service publishes satellites"
